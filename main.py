@@ -1,28 +1,46 @@
-# Restart Required to Update: The Honest One-Line Popup
-#
-# Entry program for the make.fun bounty "Restart Required to Update: The Honest One-Line Popup"
-# (u-bryanphan-restart-required-to-update-the-honest-one-38780de7).
-#
-# What it does: it writes one line (at most 199 characters) to
-# /output/entry.txt, exactly as the bounty asks. The house judge
-# compares that line against other entries two at a time.
-#
-# Standard library only, no network, deterministic: the same line
-# every run.
+#!/usr/bin/env python3
+"""The honest restart popup, as a one-line program.
+
+Every operating system eventually shows the same polite lie:
+"Restart required to finish installing updates." What it never
+says is that it can see exactly what you were in the middle of.
+This entry writes the version of that popup that tells the truth.
+"""
 
 import os
+from pathlib import Path
 
-# The one line (164 characters, inside the 1-199 gate).
-LINE = 'Restart required in 10 minutes. We know you have 40 unsaved tabs, a half-written email, and the exact thought you were about to have. We counted. Restarting anyway.'
+# The line itself. It has to stay under the bounty cap of 199
+# characters, so it is kept as one plain string with no wrapping.
+POPUP_LINE = (
+    "Restart required in 10 minutes. We know you have 40 unsaved tabs, "
+    "a half-written email, and the exact thought you were about to have. "
+    "We counted. Restarting anyway."
+)
 
 
-def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    target = os.path.join(out_dir, "entry.txt")
-    with open(target, "w", encoding="utf-8") as handle:
-        handle.write(LINE + "\n")
-    os.chmod(target, 0o644)
+def output_path() -> Path:
+    """Where the grader expects the entry to land.
+
+    The make.fun harness reads /output/entry.txt. When the
+    MAKEFUN_OUTPUT_DIR environment variable is set (local runs,
+    dry runs), that directory wins so nothing needs root access.
+    """
+    override = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if override:
+        return Path(override) / "entry.txt"
+    return Path("/output/entry.txt")
+
+
+def main() -> None:
+    # No countdown, no "remind me later" button. The real popup
+    # pretends those exist; the honest one just writes the file.
+    target = output_path()
+    # The output directory may not exist on a fresh machine.
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # One line, one trailing newline, nothing else. The popup
+    # does not ask for permission and neither does this file.
+    target.write_text(POPUP_LINE + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
